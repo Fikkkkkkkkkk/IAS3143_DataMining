@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Review Sentiment Analysis - Interactive Presentation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #e94560;
+            --secondary: #16213e;
+            --dark: #0f0f23;
+            --light: #ffffff;
+            --accent: #4CAF50;
+            --danger: #f44336;
+            --gradient: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--dark);
+            color: var(--light);
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        /* Navigation Bar */
+        .nav-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 60px;
+            background: rgba(22, 33, 62, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 30px;
+            z-index: 1000;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .nav-title {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .nav-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        /* Slide Jump Dropdown */
+        .slide-jump-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slide-jump-btn {
+            background: var(--secondary);
+            color: white;
+            border: 2px solid var(--primary);
+            padding: 8px 15px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .slide-jump-btn:hover {
+            background: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .slide-jump-dropdown {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            margin-top: 10px;
+            background: var(--secondary);
+            border: 2px solid var(--primary);
+            border-radius: 12px;
+            padding: 10px;
+            min-width: 250px;
+            max-height: 400px;
+            overflow-y: auto;
+            display: none;
+            z-index: 1001;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .slide-jump-dropdown.show {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-jump-item {
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+        }
+
+        .slide-jump-item:hover {
+            background: rgba(233, 69, 96, 0.2);
+            transform: translateX(5px);
+        }
+
+        .slide-jump-item.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .slide-jump-number {
+            background: rgba(233, 69, 96, 0.3);
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            min-width: 30px;
+            text-align: center;
+        }
+
+        .slide-jump-item.active .slide-jump-number {
+            background: rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        /* Quick Jump Buttons */
+        .quick-jump-container {
+            position: fixed;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 8px;
+            z-index: 998;
+            background: rgba(22, 33, 62, 0.9);
+            padding: 10px 15px;
+            border-radius: 30px;
+            border: 1px solid rgba(233, 69, 96, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .quick-jump-btn {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            background: rgba(233, 69, 96, 0.2);
+            color: white;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .quick-jump-btn:hover {
+            background: var(--primary);
+            transform: scale(1.1);
+        }
+
+        .quick-jump-btn.active {
+            background: var(--primary);
+            border-color: white;
+            transform: scale(1.15);
+        }
+
+        @media (max-width: 768px) {
+            .quick-jump-container {
+                display: none;
+            }
+            
+            .slide-jump-dropdown {
+                min-width: 200px;
+                right: -50px;
+            }
+        }
+
+        .nav-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-btn:hover {
+            background: #ff6b6b;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(233, 69, 96, 0.4);
+        }
+
+        .nav-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .slide-counter {
+            font-size: 14px;
+            color: #a0a0a0;
+            min-width: 80px;
+            text-align: center;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            position: fixed;
+            top: 60px;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: rgba(255,255,255,0.1);
+            z-index: 999;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        /* Slides Container */
+        .slides-container {
+            position: relative;
+            height: 100vh;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            top: 60px;
+            left: 0;
+            width: 100%;
+            height: calc(100vh - 60px);
+            padding: 40px 60px;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(100%);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow-y: auto;
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+
+        .slide.prev {
+            transform: translateX(-100%);
+        }
+
+        /* Slide Header */
+        .slide-header {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: fadeInDown 0.6s ease;
+        }
+
+        .slide-number {
+            font-size: 14px;
+            color: var(--primary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .slide-title {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: bold;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff 0%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .slide-subtitle {
+            font-size: clamp(1rem, 2vw, 1.5rem);
+            color: #a0a0a0;
+        }
+
+        /* Content Layouts */
+        .content {
+            flex: 1;
+            display: flex;
+            gap: 40px;
+            align-items: flex-start;
+            animation: fadeInUp 0.6s ease 0.2s both;
+        }
+
+        .text-content {
+            flex: 1;
+            font-size: clamp(1rem, 1.5vw, 1.2rem);
+            line-height: 1.6;
+        }
+
+        .image-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .image-content img {
+            max-width: 100%;
+            max-height: 60vh;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            transition: transform 0.3s ease;
+        }
+
+        .image-content img:hover {
+            transform: scale(1.02);
+        }
+
+        .image-label {
+            margin-top: 15px;
+            font-size: 14px;
+            color: var(--primary);
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .stat-box {
+            background: var(--secondary);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(233, 69, 96, 0.3);
+        }
+
+        .stat-value {
+            font-size: clamp(1.8rem, 3vw, 2.5rem);
+            font-weight: bold;
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #a0a0a0;
+        }
+
+        /* Lists */
+        .bullet-list {
+            list-style: none;
+            margin: 20px 0;
+        }
+
+        .bullet-list li {
+            padding: 12px 0;
+            padding-left: 35px;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .bullet-list li:hover {
+            padding-left: 40px;
+            color: var(--primary);
+        }
+
+        .bullet-list li:before {
+            content: "▸";
+            position: absolute;
+            left: 0;
+            color: var(--primary);
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .bullet-list li:hover:before {
+            transform: scale(1.2);
+        }
+
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            font-size: clamp(0.9rem, 1.2vw, 1rem);
+            background: var(--secondary);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .data-table th, .data-table td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .data-table th {
+            background: rgba(233, 69, 96, 0.2);
+            color: var(--primary);
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .data-table tr {
+            transition: all 0.3s ease;
+        }
+
+        .data-table tr:hover {
+            background: rgba(233, 69, 96, 0.1);
+        }
+
+        /* Word Lists */
+        .word-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            width: 100%;
+        }
+
+        .word-column {
+            background: var(--secondary);
+            padding: 25px;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .word-column:hover {
+            transform: translateY(-5px);
+        }
+
+        .word-column h3 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            padding-bottom: 10px;
+            border-bottom: 3px solid;
+        }
+
+        .word-column.positive h3 {
+            color: var(--accent);
+            border-color: var(--accent);
+        }
+
+        .word-column.negative h3 {
+            color: var(--danger);
+            border-color: var(--danger);
+        }
+
+        .word-table {
+            width: 100%;
+            font-size: 14px;
+        }
+
+        .word-table td {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .word-table tr:hover td {
+            color: var(--primary);
+        }
+
+        /* Dashboard Mockup */
+        .dashboard-mockup {
+            background: #fff;
+            color: #333;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .dashboard-mockup h4 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .dashboard-input, .dashboard-output {
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .dashboard-input {
+            background: #f5f5f5;
+            border: 2px solid #ddd;
+        }
+
+        .dashboard-output {
+            background: #e8f5e9;
+            border: 2px solid var(--accent);
+            animation: pulse 2s infinite;
+        }
+
+        .dashboard-output h5 {
+            color: var(--accent);
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        /* Interactive Elements */
+        .interactive-card {
+            background: var(--secondary);
+            padding: 20px;
+            border-radius: 12px;
+            margin: 10px 0;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .interactive-card:hover {
+            border-color: var(--primary);
+            transform: translateX(10px);
+        }
+
+        .interactive-card.active {
+            border-color: var(--accent);
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(76, 175, 80, 0); }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Keyboard Shortcuts Hint */
+        .shortcuts-hint {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(22, 33, 62, 0.9);
+            padding: 15px 20px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #a0a0a0;
+            z-index: 1000;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .shortcuts-hint kbd {
+            background: var(--primary);
+            padding: 3px 8px;
+            border-radius: 4px;
+            color: white;
+            font-family: monospace;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .slide {
+                padding: 30px 40px;
+            }
+
+            .content {
+                flex-direction: column;
+                gap: 30px;
+            }
+
+            .image-content img {
+                max-height: 40vh;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .nav-bar {
+                padding: 0 15px;
+                height: 50px;
+            }
+
+            .nav-title {
+                font-size: 1rem;
+            }
+
+            .nav-btn {
+                padding: 8px 15px;
+                font-size: 12px;
+            }
+
+            .slide {
+                top: 50px;
+                height: calc(100vh - 50px);
+                padding: 20px;
+            }
+
+            .slide-title {
+                font-size: 1.8rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .word-list {
+                grid-template-columns: 1fr;
+            }
+
+            .shortcuts-hint {
+                display: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .slide-title {
+                font-size: 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .data-table {
+                font-size: 12px;
+            }
+
+            .data-table th, .data-table td {
+                padding: 10px;
+            }
+        }
+
+        /* Full width content */
+        .full-width {
+            width: 100%;
+        }
+
+        /* Center content */
+        .center-content {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Code block styling */
+        .code-block {
+            background: var(--dark);
+            padding: 20px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin: 20px 0;
+            overflow-x: auto;
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Info box */
+        .info-box {
+            background: rgba(233, 69, 96, 0.1);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .info-box strong {
+            color: var(--primary);
+        }
+
+        /* Emoji decorations */
+        .emoji-title {
+            font-size: 3rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation Bar -->
+    <nav class="nav-bar">
+        <div class="nav-title">📚 Sentiment Analysis Presentation</div>
+        <div class="nav-controls">
+            <button class="nav-btn" onclick="prevSlide()" id="prevBtn">
+                ← Previous
+            </button>
+            
+            <!-- Slide Jump Dropdown -->
+            <div class="slide-jump-container">
+                <button class="slide-jump-btn" onclick="toggleSlideJump()">
+                    📑 Go to Slide ▼
+                </button>
+                <div class="slide-jump-dropdown" id="slideJumpDropdown">
+                    <div class="slide-jump-item" onclick="goToSlide(1)">
+                        <span class="slide-jump-number">01</span>
+                        <span>Welcome - Project Overview</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(2)">
+                        <span class="slide-jump-number">02</span>
+                        <span>Dataset Overview</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(3)">
+                        <span class="slide-jump-number">03</span>
+                        <span>Rating Distribution</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(4)">
+                        <span class="slide-jump-number">04</span>
+                        <span>VADER Sentiment Analysis</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(5)">
+                        <span class="slide-jump-number">05</span>
+                        <span>Methodology</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(6)">
+                        <span class="slide-jump-number">06</span>
+                        <span>VADER Performance</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(7)">
+                        <span class="slide-jump-number">07</span>
+                        <span>ML Model Training</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(8)">
+                        <span class="slide-jump-number">08</span>
+                        <span>Model Performance</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(9)">
+                        <span class="slide-jump-number">09</span>
+                        <span>Key Insights</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(10)">
+                        <span class="slide-jump-number">10</span>
+                        <span>Interactive Dashboard</span>
+                    </div>
+                    <div class="slide-jump-item" onclick="goToSlide(11)">
+                        <span class="slide-jump-number">11</span>
+                        <span>Summary & Conclusion</span>
+                    </div>
+                </div>
+            </div>
+            
+            <span class="slide-counter">
+                <span id="currentSlide">1</span> / <span id="totalSlides">11</span>
+            </span>
+            <button class="nav-btn" onclick="nextSlide()" id="nextBtn">
+                Next →
+            </button>
+        </div>
+    </nav>
+
+    <!-- Progress Bar -->
+    <div class="progress-container">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+
+    <!-- Slides Container -->
+    <div class="slides-container">
+        
+        <!-- SLIDE 1: Title -->
+        <div class="slide active" data-slide="1">
+            <div class="slide-header">
+                <div class="slide-number">Welcome</div>
+                <h1 class="slide-title">Book Review Sentiment Analysis</h1>
+                <p class="slide-subtitle">Using Machine Learning & VADER Analysis</p>
+            </div>
+            <div class="content center-content">
+                <div class="text-content">
+                    <div class="stats-grid" style="max-width: 900px;">
+                        <div class="stat-box" onclick="showDetail('reviews')">
+                            <div class="stat-value">3M</div>
+                            <div class="stat-label">Book Reviews Analyzed</div>
+                        </div>
+                        <div class="stat-box" onclick="showDetail('accuracy')">
+                            <div class="stat-value">88.75%</div>
+                            <div class="stat-label">Model Accuracy</div>
+                        </div>
+                        <div class="stat-box" onclick="showDetail('approaches')">
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">Analysis Approaches</div>
+                        </div>
+                        <div class="stat-box" onclick="showDetail('dashboard')">
+                            <div class="stat-value">1</div>
+                            <div class="stat-label">Interactive Dashboard</div>
+                        </div>
+                    </div>
+                    <br><br>
+                    <p style="color: #a0a0a0; font-size: 1.2rem;">Data Mining Project</p>
+                    <br>
+                    <p style="color: #666; font-size: 0.9rem;">Click on any stat box to learn more • Use arrow keys to navigate</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 2: Dataset Overview -->
+        <div class="slide" data-slide="2">
+            <div class="slide-header">
+                <div class="slide-number">Slide 02</div>
+                <h1 class="slide-title">Dataset Overview</h1>
+                <p class="slide-subtitle">Books Rating Dataset from Amazon</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">📊 Dataset Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-value">3,000,000</div>
+                            <div class="stat-label">Total Reviews</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">10</div>
+                            <div class="stat-label">Columns</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">2,999,992</div>
+                            <div class="stat-label">Valid Reviews</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">8</div>
+                            <div class="stat-label">Removed (Empty)</div>
+                        </div>
+                    </div>
+                    
+                    <h3 style="color: var(--primary); margin: 30px 0 20px 0;">🔑 Key Columns Used</h3>
+                    <ul class="bullet-list">
+                        <li onclick="highlightColumn(this)"><strong>review/score:</strong> Star ratings (1-5)</li>
+                        <li onclick="highlightColumn(this)"><strong>review/text:</strong> Review text content</li>
+                        <li onclick="highlightColumn(this)"><strong>review/summary:</strong> Brief review summary</li>
+                        <li onclick="highlightColumn(this)"><strong>Title:</strong> Book title</li>
+                    </ul>
+                </div>
+                <div class="image-content">
+                    <div style="font-size: 150px; opacity: 0.3;">📚</div>
+                    <div class="image-label">Dataset Structure</div>
+                    <div class="code-block" style="margin-top: 20px; text-align: left; font-size: 12px;">
+Books_rating.csv<br>
+├── Id<br>
+├── Title<br>
+├── Price<br>
+├── User_id<br>
+├── profileName<br>
+├── review/helpfulness<br>
+├── review/score ⭐<br>
+├── review/time<br>
+├── review/summary<br>
+└── review/text 📝
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 3: Rating Distribution -->
+        <div class="slide" data-slide="3">
+            <div class="slide-header">
+                <div class="slide-number">Slide 03</div>
+                <h1 class="slide-title">Rating Distribution</h1>
+                <p class="slide-subtitle">Distribution of Star Ratings</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">⭐ Rating Breakdown</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Stars</th>
+                                <th>Count</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr onclick="highlightRow(this)">
+                                <td>⭐⭐⭐⭐⭐ 5.0</td>
+                                <td>1,807,343</td>
+                                <td><strong style="color: var(--accent);">60.2%</strong></td>
+                            </tr>
+                            <tr onclick="highlightRow(this)">
+                                <td>⭐⭐⭐⭐ 4.0</td>
+                                <td>585,616</td>
+                                <td>19.5%</td>
+                            </tr>
+                            <tr onclick="highlightRow(this)">
+                                <td>⭐⭐⭐ 3.0</td>
+                                <td>254,295</td>
+                                <td>8.5%</td>
+                            </tr>
+                            <tr onclick="highlightRow(this)">
+                                <td>⭐⭐ 2.0</td>
+                                <td>151,058</td>
+                                <td>5.0%</td>
+                            </tr>
+                            <tr onclick="highlightRow(this)">
+                                <td>⭐ 1.0</td>
+                                <td>201,688</td>
+                                <td>6.7%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="info-box">
+                        <strong>💡 Key Insight:</strong> Highly skewed distribution with 60% of reviews being 5-star ratings. Clear class imbalance toward positive sentiment.
+                    </div>
+                </div>
+                <div class="image-content">
+                    <div id="ratingChart" style="width: 100%; height: 400px; background: var(--secondary); border-radius: 12px; padding: 20px; display: flex; align-items: flex-end; justify-content: space-around;">
+                        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                            <div style="background: linear-gradient(to top, var(--primary), #ff6b6b); width: 60px; height: 200px; border-radius: 4px 4px 0 0; transition: all 0.3s;" onmouseover="this.style.height='210px'" onmouseout="this.style.height='200px'"></div>
+                            <span style="margin-top: 10px; font-size: 12px;">1⭐</span>
+                            <span style="font-size: 10px; color: #666;">201K</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                            <div style="background: linear-gradient(to top, var(--primary), #ff6b6b); width: 60px; height: 150px; border-radius: 4px 4px 0 0; transition: all 0.3s;" onmouseover="this.style.height='160px'" onmouseout="this.style.height='150px'"></div>
+                            <span style="margin-top: 10px; font-size: 12px;">2⭐</span>
+                            <span style="font-size: 10px; color: #666;">151K</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                            <div style="background: linear-gradient(to top, #ffa500, #ffcc00); width: 60px; height: 254px; border-radius: 4px 4px 0 0; transition: all 0.3s;" onmouseover="this.style.height='264px'" onmouseout="this.style.height='254px'"></div>
+                            <span style="margin-top: 10px; font-size: 12px;">3⭐</span>
+                            <span style="font-size: 10px; color: #666;">254K</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                            <div style="background: linear-gradient(to top, var(--accent), #66bb6a); width: 60px; height: 350px; border-radius: 4px 4px 0 0; transition: all 0.3s;" onmouseover="this.style.height='360px'" onmouseout="this.style.height='350px'"></div>
+                            <span style="margin-top: 10px; font-size: 12px;">4⭐</span>
+                            <span style="font-size: 10px; color: #666;">585K</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; align-items: center; flex: 1;">
+                            <div style="background: linear-gradient(to top, var(--accent), #66bb6a); width: 60px; height: 380px; border-radius: 4px 4px 0 0; transition: all 0.3s;" onmouseover="this.style.height='390px'" onmouseout="this.style.height='380px'"></div>
+                            <span style="margin-top: 10px; font-size: 12px;">5⭐</span>
+                            <span style="font-size: 10px; color: #666;">1.8M</span>
+                        </div>
+                    </div>
+                    <div class="image-label">Interactive Rating Chart</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 4: VADER Sentiment Analysis -->
+        <div class="slide" data-slide="4">
+            <div class="slide-header">
+                <div class="slide-number">Slide 04</div>
+                <h1 class="slide-title">VADER Sentiment Analysis</h1>
+                <p class="slide-subtitle">Rule-Based Sentiment Classification</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">📈 Sentiment Distribution</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box" style="border-left-color: var(--accent);">
+                            <div class="stat-value" style="color: var(--accent);">2,327,499</div>
+                            <div class="stat-label">Positive (84.8%)</div>
+                        </div>
+                        <div class="stat-box" style="border-left-color: var(--danger);">
+                            <div class="stat-value" style="color: var(--danger);">418,198</div>
+                            <div class="stat-label">Negative (15.2%)</div>
+                        </div>
+                    </div>
+                    
+                    <h3 style="color: var(--primary); margin: 30px 0 20px 0;">🧠 VADER Methodology</h3>
+                    <div class="interactive-card" onclick="toggleCard(this)">
+                        <strong>Rule-based sentiment analyzer</strong>
+                        <p style="margin-top: 10px; color: #a0a0a0; font-size: 0.9rem;">Uses predefined lexicon of words with sentiment scores</p>
+                    </div>
+                    <div class="interactive-card" onclick="toggleCard(this)">
+                        <strong>Compound score: -1 to +1</strong>
+                        <p style="margin-top: 10px; color: #a0a0a0; font-size: 0.9rem;">Aggregated score representing overall sentiment</p>
+                    </div>
+                    <div class="interactive-card" onclick="toggleCard(this)">
+                        <strong>Threshold: ≥0 = Positive</strong>
+                        <p style="margin-top: 10px; color: #a0a0a0; font-size: 0.9rem;">Classification decision boundary at zero</p>
+                    </div>
+                </div>
+                <div class="image-content">
+                    <img src="sentiment_analysis_charts.png" alt="Sentiment Analysis Charts" onclick="enlargeImage(this)">
+                    <div class="image-label">sentiment_analysis_charts.png</div>
+                    <p style="margin-top: 10px; color: #a0a0a0; font-size: 0.9rem;">Click image to enlarge</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 5: Methodology -->
+        <div class="slide" data-slide="5">
+            <div class="slide-header">
+                <div class="slide-number">Slide 05</div>
+                <h1 class="slide-title">Methodology</h1>
+                <p class="slide-subtitle">Two-Stage Analysis Approach</p>
+            </div>
+            <div class="content" style="flex-direction: column;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 30px; width: 100%;">
+                    <div class="interactive-card" onclick="toggleCard(this)" style="border-left: 4px solid var(--accent);">
+                        <h3 style="color: var(--accent); margin-bottom: 15px;">✅ Stage 1: VADER Analysis</h3>
+                        <ul class="bullet-list" style="font-size: 0.95rem;">
+                            <li>NLTK SentimentIntensityAnalyzer</li>
+                            <li>Lexicon-based approach</li>
+                            <li>Quick baseline results</li>
+                            <li>Valence scoring system</li>
+                        </ul>
+                    </div>
+                    <div class="interactive-card" onclick="toggleCard(this)" style="border-left: 4px solid var(--primary);">
+                        <h3 style="color: var(--primary); margin-bottom: 15px;">🤖 Stage 2: ML Model</h3>
+                        <ul class="bullet-list" style="font-size: 0.95rem;">
+                            <li>Multinomial Naive Bayes</li>
+                            <li>Bag of Words (5000 features)</li>
+                            <li>N-gram range: (1,2)</li>
+                            <li>Stop words removal</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 40px; padding: 30px; background: var(--secondary); border-radius: 12px;">
+                    <h3 style="color: var(--primary); margin-bottom: 20px; text-align: center;">🔄 Workflow Pipeline</h3>
+                    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <div class="interactive-card" style="flex: 1; min-width: 150px; text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 10px;">📥</div>
+                            <strong>Data Collection</strong>
+                        </div>
+                        <span style="color: var(--primary); font-size: 1.5rem;">→</span>
+                        <div class="interactive-card" style="flex: 1; min-width: 150px; text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 10px;">🧹</div>
+                            <strong>Preprocessing</strong>
+                        </div>
+                        <span style="color: var(--primary); font-size: 1.5rem;">→</span>
+                        <div class="interactive-card" style="flex: 1; min-width: 150px; text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 10px;">🔧</div>
+                            <strong>Feature Extraction</strong>
+                        </div>
+                        <span style="color: var(--primary); font-size: 1.5rem;">→</span>
+                        <div class="interactive-card" style="flex: 1; min-width: 150px; text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 10px;">🎓</div>
+                            <strong>Model Training</strong>
+                        </div>
+                        <span style="color: var(--primary); font-size: 1.5rem;">→</span>
+                        <div class="interactive-card" style="flex: 1; min-width: 150px; text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 10px;">📊</div>
+                            <strong>Evaluation</strong>
+                        </div>
+                        <span style="color: var(--primary); font-size: 1.5rem;">→</span>
+                        <div class="interactive-card" style="flex: 1; min-width: 150px; text-align: center;">
+                            <div style="font-size: 2rem; margin-bottom: 10px;">🚀</div>
+                            <strong>Deployment</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 6: VADER Confusion Matrix -->
+        <div class="slide" data-slide="6">
+            <div class="slide-header">
+                <div class="slide-number">Slide 06</div>
+                <h1 class="slide-title">VADER Performance</h1>
+                <p class="slide-subtitle">Confusion Matrix Analysis</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">📊 Performance Metrics</h3>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Value</th>
+                                <th>Percentage</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr onclick="highlightRow(this)" style="background: rgba(76, 175, 80, 0.1);">
+                                <td>✅ True Positives</td>
+                                <td>2,124,784</td>
+                                <td>77.4%</td>
+                            </tr>
+                            <tr onclick="highlightRow(this)" style="background: rgba(76, 175, 80, 0.1);">
+                                <td>✅ True Negatives</td>
+                                <td>150,031</td>
+                                <td>5.5%</td>
+                            </tr>
+                            <tr onclick="highlightRow(this)" style="background: rgba(244, 67, 54, 0.1);">
+                                <td>❌ False Positives</td>
+                                <td>202,715</td>
+                                <td>7.4%</td>
+                            </tr>
+                            <tr onclick="highlightRow(this)" style="background: rgba(244, 67, 54, 0.1);">
+                                <td>❌ False Negatives</td>
+                                <td>268,167</td>
+                                <td>9.8%</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <div class="info-box">
+                        <strong>💡 Analysis:</strong> High precision for positive sentiment but challenges with negative review classification due to class imbalance. Click on table rows to highlight.
+                    </div>
+                </div>
+                <div class="image-content">
+                    <img src="confusion_matrix.png" alt="Confusion Matrix" onclick="enlargeImage(this)">
+                    <div class="image-label">confusion_matrix.png</div>
+                    <p style="margin-top: 10px; color: #a0a0a0; font-size: 0.9rem;">VADER Confusion Matrix on full dataset (2.7M reviews)</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 7: ML Model Training -->
+        <div class="slide" data-slide="7">
+            <div class="slide-header">
+                <div class="slide-number">Slide 07</div>
+                <h1 class="slide-title">ML Model Training</h1>
+                <p class="slide-subtitle">Naive Bayes Classifier Results</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">⚙️ Training Configuration</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-value">80,000</div>
+                            <div class="stat-label">Training Samples</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">20,000</div>
+                            <div class="stat-label">Test Samples</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">5,000</div>
+                            <div class="stat-label">Features (BoW)</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-value">(1,2)</div>
+                            <div class="stat-label">N-gram Range</div>
+                        </div>
+                    </div>
+                    
+                    <h3 style="color: var(--primary); margin: 30px 0 20px 0;">🎯 Classification Report</h3>
+                    <div class="code-block">
+Precision    Recall    F1-Score<br>
+─────────────────────────────────<br>
+Negative     0.55      0.71      0.62<br>
+Positive     0.96      0.91      0.93<br>
+─────────────────────────────────<br>
+<strong style="color: var(--accent);">Accuracy: 0.89 (88.75%)</strong>
+                    </div>
+                </div>
+                <div class="image-content">
+                    <div style="display: flex; flex-direction: column; gap: 20px; width: 100%;">
+                        <div class="stat-box" style="text-align: center; padding: 40px;">
+                            <div style="font-size: 4rem; margin-bottom: 20px;">🎯</div>
+                            <div class="stat-value" style="font-size: 4rem; color: var(--accent);">88.75%</div>
+                            <div class="stat-label" style="font-size: 1.2rem; margin-top: 10px;">Overall Accuracy</div>
+                        </div>
+                        <div class="info-box">
+                            <strong>✅ Model Performance:</strong> Excellent precision on positive class (0.96), room for improvement on negative class (0.55).
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 8: Model Performance -->
+        <div class="slide" data-slide="8">
+            <div class="slide-header">
+                <div class="slide-number">Slide 08</div>
+                <h1 class="slide-title">Model Performance</h1>
+                <p class="slide-subtitle">Comprehensive Evaluation Metrics</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">🏆 Key Results</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box" style="border-left-color: var(--accent);">
+                            <div class="stat-value" style="color: var(--accent);">89.2%</div>
+                            <div class="stat-label">Our Model</div>
+                        </div>
+                        <div class="stat-box" style="border-left-color: var(--danger);">
+                            <div class="stat-value" style="color: var(--danger);">50.0%</div>
+                            <div class="stat-label">Random Guess</div>
+                        </div>
+                    </div>
+                    
+                    <h3 style="color: var(--primary); margin: 30px 0 20px 0;">📈 Prediction Breakdown</h3>
+                    <ul class="bullet-list">
+                        <li onclick="highlightColumn(this)"><strong>Correct predictions:</strong> 17,750 / 20,000 (88.75%)</li>
+                        <li onclick="highlightColumn(this)"><strong>Incorrect predictions:</strong> 2,250 / 20,000 (11.25%)</li>
+                        <li onclick="highlightColumn(this)"><strong>Improvement:</strong> +39.2% over random baseline</li>
+                    </ul>
+                    
+                    <div class="info-box">
+                        <strong>🎯 Model Validation:</strong> Strong performance on positive sentiment classification. Click on metrics to see details.
+                    </div>
+                </div>
+                <div class="image-content">
+                    <img src="model_results.png" alt="Model Results" onclick="enlargeImage(this)">
+                    <div class="image-label">model_results.png</div>
+                    <p style="margin-top: 10px; color: #a0a0a0; font-size: 0.9rem;">Confusion Matrix | Accuracy | Distribution</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 9: Key Insights -->
+        <div class="slide" data-slide="9">
+            <div class="slide-header">
+                <div class="slide-number">Slide 09</div>
+                <h1 class="slide-title">Key Insights</h1>
+                <p class="slide-subtitle">Most Important Words for Classification</p>
+            </div>
+            <div class="content" style="flex-direction: column;">
+                <div class="word-list">
+                    <div class="word-column positive">
+                        <h3>✅ Top Positive Words</h3>
+                        <table class="word-table">
+                            <tr onclick="highlightWord(this)"><td>1. bilbo baggins</td><td style="text-align: right; color: var(--accent);">3.482</td></tr>
+                            <tr onclick="highlightWord(this)"><td>2. iexcl</td><td style="text-align: right; color: var(--accent);">3.347</td></tr>
+                            <tr onclick="highlightWord(this)"><td>3. baggins</td><td style="text-align: right; color: var(--accent);">3.043</td></tr>
+                            <tr onclick="highlightWord(this)"><td>4. poirot</td><td style="text-align: right; color: var(--accent);">2.785</td></tr>
+                            <tr onclick="highlightWord(this)"><td>5. invaluable</td><td style="text-align: right; color: var(--accent);">2.737</td></tr>
+                            <tr onclick="highlightWord(this)"><td>6. wonderful read</td><td style="text-align: right; color: var(--accent);">2.685</td></tr>
+                            <tr onclick="highlightWord(this)"><td>7. awesome book</td><td style="text-align: right; color: var(--accent);">2.659</td></tr>
+                            <tr onclick="highlightWord(this)"><td>8. does excellent</td><td style="text-align: right; color: var(--accent);">2.659</td></tr>
+                            <tr onclick="highlightWord(this)"><td>9. bilbo</td><td style="text-align: right; color: var(--accent);">2.520</td></tr>
+                            <tr onclick="highlightWord(this)"><td>10. hobbits</td><td style="text-align: right; color: var(--accent);">2.477</td></tr>
+                        </table>
+                    </div>
+                    <div class="word-column negative">
+                        <h3>❌ Top Negative Words</h3>
+                        <table class="word-table">
+                            <tr onclick="highlightWord(this)"><td>1. waste money</td><td style="text-align: right; color: var(--danger);">-4.177</td></tr>
+                            <tr onclick="highlightWord(this)"><td>2. don waste</td><td style="text-align: right; color: var(--danger);">-3.851</td></tr>
+                            <tr onclick="highlightWord(this)"><td>3. poorly written</td><td style="text-align: right; color: var(--danger);">-3.291</td></tr>
+                            <tr onclick="highlightWord(this)"><td>4. waste time</td><td style="text-align: right; color: var(--danger);">-3.203</td></tr>
+                            <tr onclick="highlightWord(this)"><td>5. waste</td><td style="text-align: right; color: var(--danger);">-2.845</td></tr>
+                            <tr onclick="highlightWord(this)"><td>6. poorly</td><td style="text-align: right; color: var(--danger);">-2.762</td></tr>
+                            <tr onclick="highlightWord(this)"><td>7. don buy</td><td style="text-align: right; color: var(--danger);">-2.446</td></tr>
+                            <tr onclick="highlightWord(this)"><td>8. garbage</td><td style="text-align: right; color: var(--danger);">-2.422</td></tr>
+                            <tr onclick="highlightWord(this)"><td>9. disappointed</td><td style="text-align: right; color: var(--danger);">-2.356</td></tr>
+                            <tr onclick="highlightWord(this)"><td>10. disappointing</td><td style="text-align: right; color: var(--danger);">-2.290</td></tr>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 10: Interactive Dashboard -->
+        <div class="slide" data-slide="10">
+            <div class="slide-header">
+                <div class="slide-number">Slide 10</div>
+                <h1 class="slide-title">Interactive Dashboard</h1>
+                <p class="slide-subtitle">Gradio Web Interface for Real-Time Predictions</p>
+            </div>
+            <div class="content">
+                <div class="text-content">
+                    <h3 style="color: var(--primary); margin-bottom: 20px;">🚀 Dashboard Features</h3>
+                    <ul class="bullet-list">
+                        <li onclick="highlightColumn(this)">📝 Real-time sentiment prediction</li>
+                        <li onclick="highlightColumn(this)">📊 Confidence score with progress bar</li>
+                        <li onclick="highlightColumn(this)">😊 Emoji indicators (😊/😞)</li>
+                        <li onclick="highlightColumn(this)">🟢 Color-coded results</li>
+                        <li onclick="highlightColumn(this)">💡 Example reviews included</li>
+                        <li onclick="highlightColumn(this)">🌐 Public shareable link</li>
+                    </ul>
+                    
+                    <h3 style="color: var(--primary); margin: 30px 0 20px 0;">🎯 Confidence Levels</h3>
+                    <div class="interactive-card" onclick="toggleCard(this)" style="border-left: 4px solid var(--accent);">
+                        <strong>🎯 High Confidence</strong> (>80%)
+                    </div>
+                    <div class="interactive-card" onclick="toggleCard(this)" style="border-left: 4px solid #ffa500;">
+                        <strong>👍 Medium Confidence</strong> (60-80%)
+                    </div>
+                    <div class="interactive-card" onclick="toggleCard(this)" style="border-left: 4px solid var(--danger);">
+                        <strong>🤔 Low Confidence</strong> (<60%)
+                    </div>
+                </div>
+                <div class="image-content">
+                    <div class="dashboard-mockup">
+                        <h4>📚 Book Review Sentiment Analyzer</h4>
+                        <div class="dashboard-input">
+                            <small style="color: #666; display: block; margin-bottom: 10px;">Your Book Review:</small>
+                            "This book was absolutely amazing! Best read of the year."
+                        </div>
+                        <div class="dashboard-output">
+                            <h5>😊 Result: Positive</h5>
+                            <p><strong>Confidence:</strong> ████████████████░░ 94.0%</p>
+                            <p>🎯 High Confidence</p>
+                        </div>
+                    </div>
+                    <div class="image-label">Gradio Interface Demo</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SLIDE 11: Summary -->
+        <div class="slide" data-slide="11">
+            <div class="slide-header">
+                <div class="slide-number">Summary</div>
+                <h1 class="slide-title">Project Achievements</h1>
+                <p class="slide-subtitle">Data Mining Sentiment Analysis Project</p>
+            </div>
+            <div class="content center-content">
+                <div class="text-content" style="max-width: 1000px;">
+                    <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+                        <div class="stat-box" style="text-align: center;">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">✅</div>
+                            <div class="stat-value">3M</div>
+                            <div class="stat-label">Reviews Analyzed</div>
+                        </div>
+                        <div class="stat-box" style="text-align: center;">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">🎯</div>
+                            <div class="stat-value">88.75%</div>
+                            <div class="stat-label">Model Accuracy</div>
+                        </div>
+                        <div class="stat-box" style="text-align: center;">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">🤖</div>
+                            <div class="stat-value">2</div>
+                            <div class="stat-label">ML Approaches</div>
+                        </div>
+                        <div class="stat-box" style="text-align: center;">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">💻</div>
+                            <div class="stat-value">1</div>
+                            <div class="stat-label">Interactive Dashboard</div>
+                        </div>
+                        <div class="stat-box" style="text-align: center;">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">📊</div>
+                            <div class="stat-value">5K</div>
+                            <div class="stat-label">Features Used</div>
+                        </div>
+                        <div class="stat-box" style="text-align: center;">
+                            <div style="font-size: 3rem; margin-bottom: 10px;">🚀</div>
+                            <div class="stat-value">+39%</div>
+                            <div class="stat-label">Above Baseline</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 40px; padding: 30px; background: var(--secondary); border-radius: 12px;">
+                        <h3 style="color: var(--primary); margin-bottom: 15px;">🛠️ Technical Stack</h3>
+                        <p style="color: #a0a0a0;">Python • pandas • numpy • scikit-learn • NLTK • VADER • Gradio</p>
+                    </div>
+                    
+                    <div style="margin-top: 40px;">
+                        <h2 style="color: var(--accent); margin-bottom: 15px; font-size: 2.5rem;">Thank You! 🎉</h2>
+                        <p style="color: #a0a0a0; font-size: 1.2rem;">Questions & Discussion Welcome</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Quick Jump Buttons -->
+    <div class="quick-jump-container">
+        <button class="quick-jump-btn" onclick="goToSlide(1)" title="Welcome">1</button>
+        <button class="quick-jump-btn" onclick="goToSlide(2)" title="Dataset">2</button>
+        <button class="quick-jump-btn" onclick="goToSlide(3)" title="Ratings">3</button>
+        <button class="quick-jump-btn" onclick="goToSlide(4)" title="VADER">4</button>
+        <button class="quick-jump-btn" onclick="goToSlide(5)" title="Method">5</button>
+        <button class="quick-jump-btn" onclick="goToSlide(6)" title="VADER Perf">6</button>
+        <button class="quick-jump-btn" onclick="goToSlide(7)" title="ML Model">7</button>
+        <button class="quick-jump-btn" onclick="goToSlide(8)" title="Performance">8</button>
+        <button class="quick-jump-btn" onclick="goToSlide(9)" title="Insights">9</button>
+        <button class="quick-jump-btn" onclick="goToSlide(10)" title="Dashboard">10</button>
+        <button class="quick-jump-btn" onclick="goToSlide(11)" title="Summary">11</button>
+    </div>
+
+    <!-- Keyboard Shortcuts -->
+    <div class="shortcuts-hint">
+        <kbd>←</kbd> <kbd>→</kbd> Navigate &nbsp;|&nbsp; <kbd>Space</kbd> Next &nbsp;|&nbsp; <kbd>Home</kbd> First &nbsp;|&nbsp; <kbd>End</kbd> Last &nbsp;|&nbsp; <kbd>G</kbd> Jump Menu
+    </div>
+
+    <script>
+        // Presentation State
+        let currentSlide = 1;
+        const totalSlides = 11;
+        let isAnimating = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            updateSlideCounter();
+            updateProgressBar();
+            updateNavButtons();
+            updateSlideJumpActive();
+        });
+
+        // Navigation Functions
+        function nextSlide() {
+            if (currentSlide < totalSlides && !isAnimating) {
+                isAnimating = true;
+                const current = document.querySelector(`[data-slide="${currentSlide}"]`);
+                const next = document.querySelector(`[data-slide="${currentSlide + 1}"]`);
+                
+                current.classList.add('prev');
+                current.classList.remove('active');
+                next.classList.add('active');
+                
+                currentSlide++;
+                updateSlideCounter();
+                updateProgressBar();
+                updateNavButtons();
+                
+                setTimeout(() => {
+                    isAnimating = false;
+                    current.classList.remove('prev');
+                }, 600);
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 1 && !isAnimating) {
+                isAnimating = true;
+                const current = document.querySelector(`[data-slide="${currentSlide}"]`);
+                const prev = document.querySelector(`[data-slide="${currentSlide - 1}"]`);
+                
+                current.classList.remove('active');
+                prev.classList.add('active');
+                
+                currentSlide--;
+                updateSlideCounter();
+                updateProgressBar();
+                updateNavButtons();
+                
+                setTimeout(() => {
+                    isAnimating = false;
+                }, 600);
+            }
+        }
+
+        function goToSlide(slideNum) {
+            if (slideNum >= 1 && slideNum <= totalSlides && slideNum !== currentSlide && !isAnimating) {
+                isAnimating = true;
+                const current = document.querySelector(`[data-slide="${currentSlide}"]`);
+                const target = document.querySelector(`[data-slide="${slideNum}"]`);
+                
+                current.classList.remove('active');
+                if (slideNum > currentSlide) {
+                    current.classList.add('prev');
+                }
+                
+                target.classList.add('active');
+                
+                currentSlide = slideNum;
+                updateSlideCounter();
+                updateProgressBar();
+                updateNavButtons();
+                updateSlideJumpActive();
+                
+                // Close dropdown if open
+                document.getElementById('slideJumpDropdown').classList.remove('show');
+                
+                setTimeout(() => {
+                    isAnimating = false;
+                    current.classList.remove('prev');
+                }, 600);
+            }
+        }
+
+        // Update Functions
+        function updateSlideCounter() {
+            document.getElementById('currentSlide').textContent = currentSlide;
+            document.getElementById('totalSlides').textContent = totalSlides;
+        }
+
+        function updateProgressBar() {
+            const progress = (currentSlide / totalSlides) * 100;
+            document.getElementById('progressBar').style.width = `${progress}%`;
+        }
+
+        function updateNavButtons() {
+            document.getElementById('prevBtn').disabled = currentSlide === 1;
+            document.getElementById('nextBtn').disabled = currentSlide === totalSlides;
+        }
+
+        // Slide Jump Functions
+        function toggleSlideJump() {
+            const dropdown = document.getElementById('slideJumpDropdown');
+            dropdown.classList.toggle('show');
+            updateSlideJumpActive();
+        }
+
+        function updateSlideJumpActive() {
+            const items = document.querySelectorAll('.slide-jump-item');
+            items.forEach((item, index) => {
+                if (index + 1 === currentSlide) {
+                    item.classList.add('active');
+                } else {
+                    item.classList.remove('active');
+                }
+            });
+            
+            // Update quick jump buttons
+            const quickBtns = document.querySelectorAll('.quick-jump-btn');
+            quickBtns.forEach((btn, index) => {
+                if (index + 1 === currentSlide) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', (e) => {
+            const container = document.querySelector('.slide-jump-container');
+            const dropdown = document.getElementById('slideJumpDropdown');
+            if (!container.contains(e.target)) {
+                dropdown.classList.remove('show');
+            }
+        });
+
+        // Keyboard Navigation
+        document.addEventListener('keydown', (e) => {
+            switch(e.key) {
+                case 'ArrowRight':
+                case ' ':
+                    e.preventDefault();
+                    nextSlide();
+                    break;
+                case 'ArrowLeft':
+                    e.preventDefault();
+                    prevSlide();
+                    break;
+                case 'Home':
+                    e.preventDefault();
+                    goToSlide(1);
+                    break;
+                case 'End':
+                    e.preventDefault();
+                    goToSlide(totalSlides);
+                    break;
+                case 'g':
+                case 'G':
+                    e.preventDefault();
+                    toggleSlideJump();
+                    break;
+                case 'Escape':
+                    document.getElementById('slideJumpDropdown').classList.remove('show');
+                    break;
+            }
+        });
+
+        // Touch/Swipe Navigation
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        document.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, false);
+
+        document.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            handleSwipe();
+        }, false);
+
+        function handleSwipe() {
+            const threshold = 50;
+            if (touchEndX < touchStartX - threshold) {
+                nextSlide();
+            }
+            if (touchEndX > touchStartX + threshold) {
+                prevSlide();
+            }
+        }
+
+        // Interactive Elements
+        function highlightColumn(element) {
+            element.style.color = 'var(--primary)';
+            element.style.transform = 'translateX(10px)';
+            setTimeout(() => {
+                element.style.color = '';
+                element.style.transform = '';
+            }, 1000);
+        }
+
+        function highlightRow(element) {
+            element.style.background = 'rgba(233, 69, 96, 0.2)';
+            setTimeout(() => {
+                element.style.background = '';
+            }, 1000);
+        }
+
+        function highlightWord(element) {
+            element.style.background = 'rgba(233, 69, 96, 0.3)';
+            element.style.transform = 'scale(1.05)';
+            setTimeout(() => {
+                element.style.background = '';
+                element.style.transform = '';
+            }, 500);
+        }
+
+        function toggleCard(element) {
+            element.classList.toggle('active');
+        }
+
+        function enlargeImage(img) {
+            const modal = document.createElement('div');
+            modal.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.9);
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                z-index: 10000;
+                cursor: zoom-out;
+                animation: fadeIn 0.3s ease;
+            `;
+            
+            const enlargedImg = document.createElement('img');
+            enlargedImg.src = img.src;
+            enlargedImg.style.cssText = `
+                max-width: 90%;
+                max-height: 90%;
+                border-radius: 12px;
+                box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+                animation: zoomIn 0.3s ease;
+            `;
+            
+            modal.appendChild(enlargedImg);
+            document.body.appendChild(modal);
+            
+            modal.addEventListener('click', () => {
+                modal.style.animation = 'fadeOut 0.3s ease';
+                setTimeout(() => modal.remove(), 300);
+            });
+        }
+
+        function showDetail(type) {
+            const details = {
+                reviews: 'Analyzed 3 million book reviews from Amazon dataset with 10 different attributes per review.',
+                accuracy: 'Achieved 88.75% accuracy using Naive Bayes classifier, outperforming random baseline by 39%.',
+                approaches: 'Used both VADER rule-based analysis and Machine Learning (Naive Bayes) approaches.',
+                dashboard: 'Built interactive Gradio web interface allowing real-time sentiment prediction with confidence scores.'
+            };
+            
+            alert(details[type]);
+        }
+
+        // Add CSS animations dynamically
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+            @keyframes fadeOut {
+                from { opacity: 1; }
+                to { opacity: 0; }
+            }
+            @keyframes zoomIn {
+                from { transform: scale(0.8); opacity: 0; }
+                to { transform: scale(1); opacity: 1; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // Auto-advance option (uncomment to enable)
+        // setInterval(() => {
+        //     if (currentSlide < totalSlides) {
+        //         nextSlide();
+        //     } else {
+        //         goToSlide(1);
+        //     }
+        // }, 30000); // 30 seconds per slide
+    </script>
+</body>
+</html>
